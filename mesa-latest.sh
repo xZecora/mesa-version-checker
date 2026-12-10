@@ -26,7 +26,7 @@ set -u -o pipefail
 PACKAGE=${PACKAGE:-mesa}
 # Ubuntu series to check, space separated
 read -r -a SERIES <<<"${UBUNTU_SERIES:-resolute}"
-DEBIAN_SUITE=${DEBIAN_SUITE:-experimental}
+read -r -a DEBIAN_SUITES <<<"${DEBIAN_SUITES:-experimental sid}"
 SNAP=${SNAP:-gaming-graphics-core26}
 
 LP_API=https://api.launchpad.net/1.0
@@ -139,19 +139,21 @@ for series in "${SERIES[@]}"; do
 done
 
 # --- Debian experimental ----------------------------------------------------
-if json=$(fetch "$SRC_DEB_API/$PACKAGE/"); then
-  best=$(jq -r --arg s "$DEBIAN_SUITE" \
-    '.versions[]? | select(.suites[]? == $s) | .version + "\t"' <<<"$json" | newest)
-  ver=${best%%$'\t'*}
-  if [[ -n $ver ]]; then
-    built=$(deb_built "$PACKAGE" "$ver")
-    printf 'Debian %s\t%s\t%s\n' "$DEBIAN_SUITE" "$ver" "${built:-unknown}" >>"$results"
+for suite in "${DEBIAN_SUITES[@]}"; do
+  if json=$(fetch "$SRC_DEB_API/$PACKAGE/"); then
+    best=$(jq -r --arg s "$suite" \
+      '.versions[]? | select(.suites[]? == $s) | .version + "\t"' <<<"$json" | newest)
+    ver=${best%%$'\t'*}
+    if [[ -n $ver ]]; then
+      built=$(deb_built "$PACKAGE" "$ver")
+      printf 'Debian %s\t%s\t%s\n' "$suite" "$ver" "${built:-unknown}" >>"$results"
+    else
+      warn "Debian $suite: no $PACKAGE version found"
+    fi
   else
-    warn "Debian $DEBIAN_SUITE: no $PACKAGE version found"
+    warn "Debian $suite: failed to query sources.debian.org"
   fi
-else
-  warn "Debian $DEBIAN_SUITE: failed to query sources.debian.org"
-fi
+done
 
 # --- PPAs, one line per series that has the package, then the snap channels
 # --- published from that PPA ---------------------------------------------------
