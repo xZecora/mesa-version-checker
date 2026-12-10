@@ -130,9 +130,9 @@ snap_lines() {
 
 # --- Ubuntu primary archive, one line per series -------------------------------
 for series in "${SERIES[@]}"; do
-  if versions=$(lp_versions "$LP_API/ubuntu/+archive/primary" "distro_series=$LP_API/ubuntu/$series" "pocket=Release"); then
+  if versions=$(lp_versions "$LP_API/ubuntu/+archive/primary" "distro_series=$LP_API/ubuntu/$series" "pocket=Updates"); then
     best=$(newest <<<"$versions")
-    [[ -n $best ]] && printf 'Ubuntu %s Release\t%s\n' "$series" "$best" >>"$results"
+    [[ -n $best ]] && printf 'Ubuntu Archive (%s-updates)\t%s\n' "$series" "$best" >>"$results"
   else
     warn "Ubuntu $series: failed to query Launchpad"
   fi
